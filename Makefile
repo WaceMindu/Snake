@@ -1,3 +1,7 @@
 
-model_test.c:
-	clang -std=c11 -Wall -DTEST ./model.c -o ./model_test
+
+CC = clang -std=c11 -Wall
+TEST = -DTEST
+
+%_test: %.c
+	$(CC) $(TEST) $^ -o $?

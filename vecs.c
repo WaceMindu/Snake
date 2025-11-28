@@ -3,33 +3,27 @@
 #include "vecs.h"
 
 pos position(int x, int y) {
-    pos p;
-    p.x = x;
-    p.y = y;
+    pos p; p.x = x; p.y = y;
     return p;
 }
 
 vector2 asVec(int x, int y) {
-    vector2 v;
-    v.x = x;
-    v.y = y;
+    vector2 v; v.x = x; v.y = y;
     return v;
 }
 
 pos invertPos(pos p) {
-    p.x = -1 * p.x;
-    p.y = -1 * p.y;
+    p.x = -1 * p.x; p.y = -1 * p.y;
     return p;
 }
+
 vector2 invertVec(pos v) {
-    v.x = -1 * v.x;
-    v.y = -1 * v.y;
+    v.x = -1 * v.x; v.y = -1 * v.y;
     return v;
 }
 
 pos addVec(pos p, vector2 v) {
-    p.x += v.x;
-    p.y += v.y;
+    p.x += v.x; p.y += v.y;
     return p;
 }
 

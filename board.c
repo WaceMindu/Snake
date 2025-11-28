@@ -2,7 +2,6 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include "board.h"
-#include "vecs.h"
 
 board *newBoard(int height, int width) {
     int arraySize = sizeof(object) * height * width;
@@ -73,8 +72,8 @@ pos getCenter(board *b) {
     return ps;
 }
 
-int getHeight(board *b) { return b->h; }
-int getwidth(board *b) { return b->w; }
+int getBoardHeight(board *b) { return b->h; }
+int getBoardWidth(board *b) { return b->w; }
 int getSize(board *b) {return (b->w * b->h); }
 
 

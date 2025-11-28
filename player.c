@@ -1,39 +1,25 @@
+#include <stdlib.h>
 #include "player.h"
-#include "board.h"
-#include "vecs.h"
+#include <stdio.h>
 
-enum object {
-    PLAYER,
-    WALL,
-    CELL,
-    FRUIT,
-    ERROR
-};
 
-enum direction {
-    N, E, S, W, None
-};
-
-struct player {
-    pos head;
-    vector2* snake;
-    direction dir;
-    int length;
-};
-
-const vector2 END = (vector2) {0 , 0};
-
-player *newPlayer(board *b) {
+player *newPlayer(board *b, direction initial) {
     player *p = (player *) malloc(sizeof(player));
     pos center = getCenter(b);
 
     p->head = center;
-    p->length = 0;
 
     int sz = getSize(b);
-    vector2 *snake = (vector2 *) malloc(sizeof(vector2) * sz);
-    for (int i = 0; i < sz; i++) snake[i] = END;
-    
+    direction *snake = (direction *) malloc(sizeof(direction) * sz);
+    for (int i = 0; i < sz; i++) snake[i] = None;
+    p->snake = snake;
+
+    p->length = 1;    
+    snake[0] = initial;
+    p->dir = initial;
+
+    p->dead = false;
+
     setCell(b, center, PLAYER);
 
     return p;
@@ -44,20 +30,35 @@ void freePlayer(player *p) {
     free(p);
 }
 
+static vector2 dirToVec(direction d) {
+    switch (d) {
+        case N: return asVec(0, 1);
+        case S: return asVec(0, -1);
+        case E: return asVec(1, 0);
+        case W: return asVec(-1, 0);
+        default: return asVec(0, 0);
+    }
+}
+
 pos getHead(player *p) {
     return p->head;
 }
 
 pos getTail(player *p) {
-    pos head = p->head;
     pos tail = p->head;
-    vector2 vs[] = p->snake;
-    
+    direction *ds = p->snake;
+
     int i = 0;
-    vector2 v = vs[0];
-    while (!cmpVec(v, END)) {
-        v = vs[i];
-        addVec(tail, v);
+    direction d = ds[0];
+    vector2 v;
+
+    while (d != None) {
+        d = ds[i];
+        v = invertVec(dirToVec(d));
+        v.y *= -1;
+        
+        tail.x += v.x;
+        tail.y += v.y;
         i++;
     }
 
@@ -68,7 +69,7 @@ int getLength(player *p) {
     return p->length;
 }
 
-void initialiseBoard(board *b) {
+void initialiseBoard(board *b) { 
     for (int i = 0; i < b->h * b->w; i++) b->arr[i] = CELL;
     
     for (int i = 0; i < b->w; i++) {
@@ -86,33 +87,78 @@ void setDirection(player *p, direction d) {
     p->dir = d;
 }
 
-vector2 dirToVec(direction d) {
-    switch (d) {
-        case N: return asVec(0, -1);
-        case S: return asVec(0, 1);
-        case E: return asVec(1, 0);
-        case W: return asVec(-1, 0);
+static void updateTail(player *p) {
+    direction new = p->dir;
+    int i = 0;
+    while (p->snake[i] != None) {
+        direction old = p->snake[i];
+        p->snake[i] = new;
+        new = old;
+        i++;
+    }
+
+}
+
+static void eatFruit(board *b, player *p) {
+    int sz = getSize(b);
+    
+    if(p->length == sz) {
+        p->win = true;
+        return;
+    }
+
+    extendPlayer(p);
+    placeFruit(b);
+}
+
+void placeFruit(board *b) {
+    bool fruitPlaced = false;
+    while (!fruitPlaced) {
+        int cellX = rand() % getBoardWidth(b);
+        int cellY = rand() % getBoardWidth(b);
+        pos ps = position(cellX, cellY);
+
+        if (getCell(b, ps) == CELL) {
+            setCell(b, ps, FRUIT);
+            fruitPlaced = true;
+        }
     }
 }
 
 void movePlayer(board *b, player *p) {
-    pos tail = getTail(p);
     pos head = getHead(p);
     
-    vector2 delta = invert(dirToVec(p->dir));
+    vector2 delta = dirToVec(p->dir);
+    delta.y *= -1;
 
-    setCell(b, tail, CELL);
     pos newHead = addVec(head, delta);
-    setCell(b, newHead, PLAYER);
+    object cell = getCell(b, newHead);
+
+    if (cell == WALL || cell == PLAYER) {
+        p->dead = true;
+    }
+    else {
+        if (cell == FRUIT) eatFruit(b, p);
+        updateTail(p);
+        p->head = newHead;
+        setCell(b, newHead, PLAYER);
+        pos tail = getTail(p);
+
+        if (!cmpPos(p->head, tail)) setCell(b, tail, CELL);
+    }
+
 }
 
 void extendPlayer(player *p) {
     int l = p->length;
-    vector2 delta = dirToVec(p->dir);
 
-    p->snake[l] = delta;
-
+    switch (p->dir) {
+        case N: p->snake[l] = S; break;
+        case S: p->snake[l] = N; break;
+        case W: p->snake[l] = E; break;
+        case E: p->snake[l] = W; break;
+        default: p->snake[l] = S; break;
+    }
+    
     p->length++;
 }
-
-

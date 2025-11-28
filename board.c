@@ -1,48 +1,11 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <stdlib.h>
-#include "model.h"
-
-enum object {
-    PLAYER,
-    WALL,
-    CELL,
-    FRUIT,
-    ERROR
-};
-
-enum direction {
-    N, E, S, W, None
-};
-
-struct pos {
-    int x, y;
-};
-
-struct board {
-    int h, w;
-    int *arr;
-};
-
-struct player {
-    pos head;
-    pos back;
-    int length;
-    direction direction;
-};
-
-char repCell(object x) {
-    switch (x) {
-        case PLAYER: return 's';
-        case WALL: return '#';
-        case CELL: return '.';
-        case FRUIT: return 'O';
-        case ERROR: return 'E';
-    }
-}
+#include "board.h"
+#include "vecs.h"
 
 board *newBoard(int height, int width) {
-    int arraySize = sizeof(int) * height * width;
+    int arraySize = sizeof(object) * height * width;
     board *b = (board *) malloc(sizeof(board));
 
     if (b == NULL) {
@@ -53,28 +16,18 @@ board *newBoard(int height, int width) {
     b->h = height;
     b->w = width;
 
-    int *array = (int *) malloc(arraySize);
+    object *array = (object *) malloc(arraySize);
 
     b->arr = array;
-    for (int i = 0; i < height * width; i++) array[i] = CELL;
-    for (int i = 0; i < width; i++) {
-        setCell(b, (pos) {i, height-1}, WALL);
-        setCell(b, (pos) {i, 0}, WALL);
-    }
-
-    for (int i = 0; i < height; i++) {
-        setCell(b, (pos) {0, i}, WALL);
-        setCell(b, (pos) {width-1, i}, WALL);
-    }
 
     return b;
 }
 
-void printBoard(board *b) {
+void printBoard(board *b, char rep(object o)) {
     int l = b->h * b->w;
 
     for (int i = 0; i < l; i++) {
-        char cell = repCell(b->arr[i]);
+        char cell = rep(b->arr[i]);
         if (i % b->w == 0 && i != 0) printf("\n");
         printf("%c ", cell);
     }
@@ -87,12 +40,12 @@ void freeBoard(board *b) {
 }
 
 object getCellXY(board *b, int x, int y) {
-    if (x >= b->w) return ERROR;
-    if (y >= b->h) return ERROR;
+    if (x >= b->w) return -1;
+    if (y >= b->h) return -1;
 
     int ix = (x % b->w) + (y * b->w);
-    if (ix > (b->w * b->h)) return ERROR;
-    else return b->arr[ix];
+
+    return b->arr[ix];
 }
 
 object getCell(board *b, pos ps) {
@@ -120,31 +73,10 @@ pos getCenter(board *b) {
     return ps;
 }
 
-player *newPlayer(board *b) {
-    player *p = (player *) malloc(sizeof(player));
-    pos center = getCenter(b);
+int getHeight(board *b) { return b->h; }
+int getwidth(board *b) { return b->w; }
+int getSize(board *b) {return (b->w * b->h); }
 
-    p->head = center;
-    p->back = center;
-    p->length = 0;
-    p->direction = None;
-
-    setCell(b, center, PLAYER);
-
-    return p;
-}
-
-void freePlayer(player *p) {
-    free(p);
-}
-
-pos getHead(player *p) {
-    return p->head;
-}
-
-int getLength(player *p) {
-    return p->length;
-}
 
 #ifdef TEST
 
@@ -175,11 +107,6 @@ void testBoard() {
     freeBoard(b);
 }
 
-void testPlayer() {
-    board *b = newBoard(21, 21);
-    player *p = newPlayer(b);
-    printBoard(b);
-}
 int main() {
     testBoard();
     testPlayer();

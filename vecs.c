@@ -3,12 +3,16 @@
 #include "vecs.h"
 
 pos position(int x, int y) {
-    pos p; p.x = x; p.y = y;
+    pos p;
+    p.x = x;
+    p.y = y;
     return p;
 }
 
 vector2 asVec(int x, int y) {
-    vector2 v; v.x = x; v.y = y;
+    vector2 v;
+    v.x = x;
+    v.y = y;
     return v;
 }
 

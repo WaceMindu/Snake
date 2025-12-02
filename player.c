@@ -2,7 +2,6 @@
 #include "player.h"
 #include <stdio.h>
 
-
 player *newPlayer(board *b, direction initial) {
     player *p = (player *) malloc(sizeof(player));
     pos center = getCenter(b);
@@ -10,7 +9,9 @@ player *newPlayer(board *b, direction initial) {
     p->head = center;
 
     int sz = getSize(b);
+
     direction *snake = (direction *) malloc(sizeof(direction) * sz);
+
     for (int i = 0; i < sz; i++) snake[i] = None;
     p->snake = snake;
 
@@ -99,16 +100,27 @@ static void updateTail(player *p) {
 
 }
 
+static bool checkWin(board *b){
+    bool win = true;
+
+    for (int y = 0; y < getBoardHeight(b); y++) {
+        for (int x = 0; x < getBoardWidth(b); x++) {
+            if (getCellXY(b,x,y) == CELL) 
+                win = false;
+        }
+    }
+
+    return win;
+}
+
 static void eatFruit(board *b, player *p) {
-    int sz = getSize(b);
-    
-    if(p->length == sz) {
+
+    if (checkWin(b)) {
         p->win = true;
         return;
     }
 
     extendPlayer(p);
-    placeFruit(b);
 }
 
 void placeFruit(board *b) {
@@ -134,17 +146,29 @@ void movePlayer(board *b, player *p) {
     pos newHead = addVec(head, delta);
     object cell = getCell(b, newHead);
 
-    if (cell == WALL || cell == PLAYER) {
+    if (cell == WALL) {
         p->dead = true;
     }
     else {
-        if (cell == FRUIT) eatFruit(b, p);
+        bool newFruitNeeded = false;
+        if (cell == FRUIT) {
+            eatFruit(b, p);
+            newFruitNeeded = true;
+        }
+
         updateTail(p);
+
         p->head = newHead;
-        setCell(b, newHead, PLAYER);
         pos tail = getTail(p);
 
         if (!cmpPos(p->head, tail)) setCell(b, tail, CELL);
+        
+        if (getCell(b, p->head) == PLAYER) p->dead = true;
+
+        setCell(b, p->head, PLAYER);
+        
+        if (newFruitNeeded && !p->win) placeFruit(b);
+
     }
 
 }

@@ -1,17 +1,17 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdbool.h>
+#include <time.h>
 #include "player.h"
 #include "displayfull.h"
-#include <time.h>
 
 #define HEIGHT 21
 #define WIDTH 21
-#define SCALE 20
+#define SCALE 40
 #define PADDING 10
 
 #define FRUIT_COL 0xff0000ff
-#define WALL_COL 0x444444ff
+#define WALL_COL 0x222222ff
 #define CELL_COL 0x000000ff
 #define OTHER_COL 0xffffffff
 #define SNAKE_COL_A 0x00aa00ff
@@ -19,8 +19,10 @@
 
 #define ANIM_FLASHES 5
 #define ANIM_DELAY 100
-#define WIN_COL 0xffffffff
+#define WIN_COL 0xffff22ff
 #define DEATH_COL 0x880000ff
+
+#define INITIAL_LENGTH 5
 
 #define Wkey 119
 #define UP_ARROW 82
@@ -32,7 +34,8 @@
 #define LEFT_ARROW 80
 #define ESC 27
 
-#define GAME_SPEED 15.0
+#define GAME_SPEED 10.0
+
 const double SPF = (double) 1.0 / GAME_SPEED;
 
 typedef struct state {
@@ -87,14 +90,20 @@ void proccessInput(char c, player *p) {
     switch (c) {
         case Wkey:
         case UP_ARROW: 
-            setDirection(p, N); 
+            if (p->dir != S) setDirection(p, N); 
             break;
         case Dkey: 
-        case RIGHT_ARROW: setDirection(p, E); break;
+        case RIGHT_ARROW: 
+            if (p->dir != W) setDirection(p, E); 
+            break;
         case Skey:
-        case DOWN_ARROW: setDirection(p, S); break;
+        case DOWN_ARROW: 
+            if (p->dir != N) setDirection(p, S); 
+            break;
         case Akey:
-        case LEFT_ARROW: setDirection(p, W); break;
+        case LEFT_ARROW: 
+            if (p->dir != E) setDirection(p, W); 
+            break;
         default: break;
     }
 }
@@ -150,7 +159,8 @@ void fixedUpdate(state *st) {
     board *b = st->b;
 
     movePlayer(b, p);
-    if(p->length < 3) extendPlayer(p);
+    if(p->length < INITIAL_LENGTH) extendPlayer(p);
+
     st->acc -= SPF;
 }
 
@@ -174,8 +184,9 @@ bool update(const char pressedKey, void *data, display *d) {
     if (st->acc > SPF) {
         fixedUpdate(st);
     }
-
+    
     drawBoard(d, b);
+
     #ifdef CONSOLE
     printBoard(b, repCell);
     #endif
@@ -191,6 +202,7 @@ bool update(const char pressedKey, void *data, display *d) {
 
 int main (int n, char *args[n]) {
     state *s = (state *) malloc(sizeof(state));
+
     board *b = newBoard(HEIGHT, WIDTH);
     initialiseBoard(b);
 
@@ -198,6 +210,9 @@ int main (int n, char *args[n]) {
     
     s->b = b;
     s->p = p;
+
+    // sets the seed to the current time
+    srand(time(NULL)); 
 
     placeFruit(b);
 
